@@ -1,0 +1,2 @@
+numero,base,periodo,fator_1,fator_2,medicoes,medicoes_validas,taxa_sucesso,qubits,profundidade,operacoes,tempo_execucao_segundos
+21,2,6,3,7,2048,1588,0.775390625,13,15756,21043,1.3342222000937909

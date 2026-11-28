@@ -1,7 +1,7 @@
 from functools import lru_cache
 import numpy as np
 from qiskit import QuantumCircuit
-from qiskit.circuit.library import UnitaryGate
+from qiskit.circuit.library import UnitaryGate, grover_operator
 from src.classical.saes import SBOX, gf_multiply
 
 
@@ -229,24 +229,41 @@ def apply_s_aes_phase_oracle(circuit, key_qubits, state_qubits, schedule_qubits,
         if (fixed_key_bits >> bit) & 1:
             circuit.x(schedule_qubits[bit])
 
-# Constrói o operador de difusão de Grover
-def build_diffuser(n_bits):
-    if n_bits < 2:
-        raise ValueError("São necessários pelo menos 2 qubits.")
+# Constrói o operador completo de Grover com o oráculo reversível S-AES.
+def build_grover_operator(n_bits, plaintext, ciphertext, fixed_key_bits):
+    if not 2 <= n_bits <= 16:
+        raise ValueError("O número de bits variáveis deve estar entre 2 e 16.")
 
-    diffuser = QuantumCircuit(n_bits)
-    diffuser.h(range(n_bits))
-    diffuser.x(range(n_bits))
-    diffuser.h(n_bits - 1)
-    diffuser.mcx(list(range(n_bits - 1)), n_bits - 1)
-    diffuser.h(n_bits - 1)
+    total_qubits = n_bits + 32
+    key_qubits = list(range(n_bits))
+    state_qubits = list(range(n_bits, n_bits + 16))
+    schedule_qubits = list(range(n_bits + 16, n_bits + 32))
 
-    diffuser.x(range(n_bits))
-    diffuser.h(range(n_bits))
+    # Construir o oráculo de fase específico do S-AES.
+    oracle = QuantumCircuit(total_qubits, name="Oráculo S-AES")
+    apply_s_aes_phase_oracle(
+        oracle,
+        key_qubits,
+        state_qubits,
+        schedule_qubits,
+        ciphertext,
+        fixed_key_bits
+    )
 
-    return diffuser
+    # A preparação coloca apenas os qubits da chave em superposição.
+    # Os restantes qubits são auxiliares e começam no estado |0> (com o plaintext preparado à parte).
+    state_preparation = QuantumCircuit(total_qubits, name="Preparação")
+    state_preparation.h(key_qubits)
 
-# Constrói o circuito de Grover com apenas os bits variáveis da chave
+    # A reflexão deve atuar apenas no registo da chave, não nos auxiliares.
+    return grover_operator(
+        oracle=oracle,
+        state_preparation=state_preparation,
+        reflection_qubits=key_qubits
+    )
+
+
+# Constrói o circuito de Grover para a pesquisa parcial da chave S-AES.
 def build_grover_circuit(n_bits, plaintext, ciphertext, fixed_key_bits, iterations):
     if not 2 <= n_bits <= 16:
         raise ValueError("O número de bits variáveis deve estar entre 2 e 16.")
@@ -261,37 +278,39 @@ def build_grover_circuit(n_bits, plaintext, ciphertext, fixed_key_bits, iteratio
         raise ValueError("Os bits fixos devem ter 16 bits.")
 
     variable_mask = (1 << n_bits) - 1
-
     if fixed_key_bits & variable_mask:
         raise ValueError("Os bits variáveis devem começar a zero.")
 
     if iterations < 0:
         raise ValueError("O número de iterações não pode ser negativo.")
 
-    # Utilizar apenas n_bits para a pesquisa e 32 qubits auxiliares
-    circuit = QuantumCircuit(n_bits + 32, n_bits)
+    total_qubits = n_bits + 32
+    circuit = QuantumCircuit(total_qubits, n_bits)
 
     key_qubits = list(range(n_bits))
     state_qubits = list(range(n_bits, n_bits + 16))
-    schedule_qubits = list(range(n_bits + 16, n_bits + 32))
 
-    # Preparar superposição uniforme
-    circuit.h(key_qubits)
-
-    # Inicializar o plaintext
+    # Inicializar o texto original.
     for bit in range(16):
         if (plaintext >> bit) & 1:
             circuit.x(state_qubits[bit])
 
-    # Preparar o operador de difusão
-    diffuser = build_diffuser(n_bits)
+    # Construir o operador uma única vez e reutilizá-lo em todas as iterações.
+    grover_op = build_grover_operator(
+        n_bits,
+        plaintext,
+        ciphertext,
+        fixed_key_bits
+    )
 
-    # Aplicar as iterações de Grover
+    # Preparar a superposição uniforme das chaves candidatas.
+    circuit.h(key_qubits)
+
+    # Aplicar o operador completo de Grover.
     for _ in range(iterations):
-        apply_s_aes_phase_oracle(circuit,key_qubits, state_qubits, schedule_qubits, ciphertext, fixed_key_bits)
-        circuit.compose(diffuser, qubits=key_qubits, inplace=True)
+        circuit.compose(grover_op, inplace=True)
 
-    # Medir apenas os bits variáveis
+    # Medir apenas os bits variáveis da chave.
     circuit.measure(key_qubits, range(n_bits))
 
     return circuit
