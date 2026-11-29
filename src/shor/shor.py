@@ -1,15 +1,11 @@
-
 import math
 import numpy as np
-
 from fractions import Fraction
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import UnitaryGate
 
-
 # Constrói a operação quântica de multiplicação modular
 def build_modular_multiplication_gate(multiplier, modulus):
-
     n_work = (modulus - 1).bit_length()
     dimension = 1 << n_work
 
@@ -21,7 +17,6 @@ def build_modular_multiplication_gate(multiplier, modulus):
     matrix = np.zeros((dimension, dimension), dtype=complex)
 
     for value in range(dimension):
-
         # Os valores inferiores ao módulo são multiplicados modularmente
         if value < modulus:
             output_value = (multiplier * value) % modulus
@@ -32,15 +27,10 @@ def build_modular_multiplication_gate(multiplier, modulus):
 
         matrix[output_value, value] = 1.0
 
-    return UnitaryGate(
-        matrix,
-        label=f"Mult. x{multiplier} mod {modulus}"
-    )
-
+    return UnitaryGate(matrix, label=f"Mult. x{multiplier} mod {modulus}")
 
 # Aplica a transformada de Fourier quântica inversa
 def apply_inverse_qft(circuit, qubits):
-
     n = len(qubits)
 
     # Inverter a ordem dos qubits
@@ -49,7 +39,6 @@ def apply_inverse_qft(circuit, qubits):
 
     # Aplicar as rotações de fase inversas e as portas Hadamard
     for j in range(n):
-
         for k in range(j):
             angle = -math.pi / (2 ** (j - k))
             circuit.cp(angle, qubits[k], qubits[j])
@@ -59,22 +48,16 @@ def apply_inverse_qft(circuit, qubits):
 
 # Constrói o circuito de estimativa de fase para encontrar o período
 def build_order_finding_circuit(modulus, base, n_counting_qubits=8):
-
     if math.gcd(base, modulus) != 1:
         raise ValueError("A base e o módulo devem ser coprimos.")
 
     n_work = (modulus - 1).bit_length()
 
-    circuit = QuantumCircuit(
-        n_counting_qubits + n_work,
-        n_counting_qubits
-    )
+    circuit = QuantumCircuit(n_counting_qubits + n_work, n_counting_qubits)
 
     counting_qubits = list(range(n_counting_qubits))
 
-    work_qubits = list(
-        range(n_counting_qubits, n_counting_qubits + n_work)
-    )
+    work_qubits = list(range(n_counting_qubits, n_counting_qubits + n_work))
 
     # Inicializar o registo de trabalho no estado |1>
     circuit.x(work_qubits[0])
@@ -84,7 +67,6 @@ def build_order_finding_circuit(modulus, base, n_counting_qubits=8):
 
     # Aplicar as multiplicações modulares controladas
     for j, control_qubit in enumerate(counting_qubits):
-
         exponent = 1 << j
         multiplier = pow(base, exponent, modulus)
 
@@ -92,17 +74,9 @@ def build_order_finding_circuit(modulus, base, n_counting_qubits=8):
         if multiplier == 1:
             continue
 
-        multiplication_gate = build_modular_multiplication_gate(
-            multiplier,
-            modulus
-        )
-
+        multiplication_gate = build_modular_multiplication_gate(multiplier, modulus)
         controlled_gate = multiplication_gate.control()
-
-        circuit.append(
-            controlled_gate,
-            [control_qubit] + work_qubits
-        )
+        circuit.append(controlled_gate, [control_qubit] + work_qubits)
 
     # Aplicar a transformada de Fourier inversa
     apply_inverse_qft(circuit, counting_qubits)
@@ -111,7 +85,6 @@ def build_order_finding_circuit(modulus, base, n_counting_qubits=8):
     circuit.measure(counting_qubits, range(n_counting_qubits))
 
     return circuit
-
 
 
 # Recupera o menor período através de frações contínuas
@@ -141,7 +114,6 @@ def recover_order(measured_value, n_counting_qubits, base, modulus):
 
 # Calcula os fatores do número a partir do período encontrado
 def factor_from_order(modulus, base, order):
-
     if order is None or order % 2 != 0:
         return None
 

@@ -295,14 +295,25 @@ pagina = st.sidebar.radio("Secções", ["Visão geral", "Grover | S-AES", "Shor 
 
 if pagina == "Visão geral":
     st.title("Impacto da computação quântica na criptografia")
-    st.write("Protótipo de demonstração dos algoritmos de Grover e Shor aplicados à criptografia.")
+    st.write(
+        "Este protótipo demonstra o funcionamento de dois algoritmos quânticos "
+        "e o seu impacto na criptografia: Grover, aplicado à cifra S-AES, e Shor, "
+        "aplicado à fatorização de módulos RSA de pequena dimensão."
+    )
     esquerda, direita = st.columns(2)
     with esquerda:
         st.subheader("Grover")
-        st.write("Amplificação da probabilidade de encontrar uma chave S-AES.")
+        st.write(
+            "O algoritmo de Grover aumenta a probabilidade de identificar a chave "
+            "correta através da amplificação de amplitude."
+        )
     with direita:
         st.subheader("Shor")
-        st.write("Fatorização de módulos RSA pequenos e recuperação da chave privada.")
+        st.write(
+            "O algoritmo de Shor permite fatorizar os módulos RSA utilizados "
+            "nesta demonstração. A partir dos fatores encontrados, é possível "
+            "recuperar a chave privada."
+        )
 elif pagina == "Grover | S-AES":
     apresentar_grover()
 else:
