@@ -13,13 +13,17 @@ Docentes: Prof. Valderi Reis Quietinho Leithardt e Prof. Maurício Machado da Ro
 
 # Descrição do Projeto 
 
-Análise comparativa de algoritmos criptográficos clássicos e quânticos, com foco no impacto da computação quântica no RSA e no AES.
+Estudo do impacto da computação quântica na segurança de sistemas criptográficos clássicos, com foco nos algoritmos de Shor e Grover e na sua relação com o RSA e o AES.
+
+O projeto inclui implementações e experiências em simuladores quânticos, bem como um protótipo com interface gráfica para executar e visualizar os algoritmos.
 
 ## Implementações
 
 - S-AES clássico 
-- Algoritmo de Grover aplicado ao S-AES
-- Algoritmo de Shor aplicado à fatorização de inteiros pequenos
+- Algoritmo de Grover aplicado à pesquisa de chaves do S-AES
+- Algoritmo de Shor aplicado à fatorização de módulos RSA de pequena dimensão (N = 15 e N = 21)
+- Demonstração da recuperação da chave privada RSA a partir dos fatores encontrados por Shor
+- Interface gráfica para executar as experiências e consultar os resultados
 
 ## Tecnologias 
 
@@ -29,14 +33,18 @@ Análise comparativa de algoritmos criptográficos clássicos e quânticos, com 
 - NumPy
 - Pandas
 - Matplotlib
+- Streamlit
+- cryptography
 
 ## Estrutura
 
-- `src/`: Implementações dos algoritmos
-- `experiments/`: Scripts de execução experimental
-- `results/`: Resultados experimentais
-- `plots/`: Gráficos gerados
-- `report/`: Relatório em pdf e latex da componente teórica do projeto
+- `app.py`: aplicação gráfica desenvolvida com Streamlit
+- `src/`: implementações dos algoritmos
+- `experiments/`: scripts de execução experimental
+- `results/`: resultados experimentais
+- `plots/`: gráficos gerados
+- `report/`: relatório em PDF e LaTeX da componente teórica do projeto
+- `requirements.txt`: dependências do projeto
 
 ## Instalação
 
@@ -66,9 +74,18 @@ Análise comparativa de algoritmos criptográficos clássicos e quânticos, com 
    pip install -r requirements.txt
    ```
 
+## Execução
 
-    
+Para iniciar a aplicação gráfica, na pasta principal do projeto executar:
 
+```bash
+streamlit run app.py
+```
 
+As experiências também podem ser executadas individualmente através dos respetivos scripts:
 
-
+```bash
+python -m experiments.run_grover
+python -m experiments.run_shor --number 15
+python -m experiments.run_shor --number 21
+```
