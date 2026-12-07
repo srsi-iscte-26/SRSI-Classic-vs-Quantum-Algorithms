@@ -43,7 +43,7 @@ O projeto inclui implementações e experiências em simuladores quânticos, bem
 - `experiments/`: scripts de execução experimental
 - `results/`: resultados experimentais
 - `plots/`: gráficos gerados
-- `report/`: relatório em PDF e LaTeX da componente teórica do projeto
+- `report/`: relatório em PDF da componente teórica e prática do projeto
 - `requirements.txt`: dependências do projeto
 
 ## Instalação
